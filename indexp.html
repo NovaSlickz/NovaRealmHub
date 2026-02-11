@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NovaRealmHub Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+html,body{
+margin:0;padding:0;height:100%;overflow:hidden;font-family:Arial,sans-serif;
+background:linear-gradient(to bottom,#2f2f2f,#3b0f5f 50%,#1b0030 100%);color:white;
+}
+canvas#starCanvas{position:fixed;inset:0;z-index:0;}
+#mainContent{
+position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+text-align:center;z-index:10;
+}
+h1{font-family:'Press Start 2P',monospace;font-size:50px;color:gold;text-shadow:2px 2px 5px #000;margin:0 0 28px 0;}
+.btn{width:300px;padding:16px;margin:8px;font-size:18px;color:#fff;background:#4b0f5f;border:2px solid #7f3fff;border-radius:10px;cursor:pointer;transition:0.18s;display:inline-block;text-decoration:none;}
+.btn:hover{transform:scale(1.04);background:#6b1fff;box-shadow:0 0 18px #6b1fff;}
+#serverPanel{position:fixed;inset:0;z-index:50;display:flex;transform:translateY(-100%);transition:transform .45s ease;background:rgba(22,22,22,0.98);}
+#serverPanel.active{transform:translateY(0);}
+#serverList{flex:1;padding:40px;overflow:auto;position:relative;}
+#filterPanel{width:280px;background:#1f1f1f;padding:20px;border-left:2px solid #444;flex-shrink:0;}
+.filterTitle{font-size:16px;margin-bottom:12px;}
+.filterBox{background:#333;padding:10px;border-radius:8px;margin-bottom:10px;cursor:pointer;text-align:center;transition:.12s;}
+.filterBox.active{background:#6b1fff;}
+.filterBox:hover{background:#555;}
+.serverCard{background:#343434;border-radius:16px;padding:20px;max-width:760px;margin:28px auto;box-shadow:0 6px 18px rgba(0,0,0,0.45);position:relative;}
+.serverTitle{font-size:22px;margin-bottom:6px;}
+.serverDesc{opacity:.9;margin-bottom:8px;}
+.serverGenre{font-size:13px;opacity:.8;margin-bottom:10px;}
+.infoBtn{background:#3b82f6;color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;}
+.infoBtn:hover{background:#2563eb;}
+.serverInfo{margin-top:12px;background:#2b2b2b;padding:12px;border-radius:10px;display:none;}
+.infoRow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;gap:8px;}
+.copyBtn{background:#444;border:none;color:white;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;}
+.copyBtn:hover{background:#666;}
+.deleteBtn{position:absolute;top:12px;right:12px;background:#ff5353;border:none;color:white;padding:6px 8px;border-radius:8px;cursor:pointer;display:none;}
+.deleteBtn:hover{background:#ff2b2b;}
+.panelTopBtns{position:absolute;top:14px;left:16px;z-index:60;display:flex;gap:8px;align-items:center;}
+.panelClose{position:absolute;top:14px;right:18px;z-index:60;font-size:26px;cursor:pointer;color:#fff;background:transparent;border:none;}
+#addPostBtn{background:#6b1fff;border:2px solid #7f3fff;color:white;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:bold;}
+#addPostBtn:hover{background:#8c2fff;}
+#postModal{position:fixed;z-index:120;width:420px;max-width:92%;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);background:#2a2a2a;border:2px solid #7f3fff;padding:18px;border-radius:10px;transition:transform .16s ease;display:flex;flex-direction:column;gap:8px;}
+#postModal.active{transform:translate(-50%,-50%) scale(1);}
+#postModal input,#postModal select,#postModal textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #555;background:#151515;color:white;font-size:13px;}
+#postModal textarea{min-height:90px;resize:vertical;}
+#ownerBadge{position:absolute;top:14px;right:72px;z-index:60;background:rgba(255,215,0,0.12);color:gold;padding:6px 10px;border-radius:8px;font-size:13px;display:none;border:1px solid rgba(255,215,0,0.18);}
+@media(max-width:720px){.btn{width:240px;}#filterPanel{display:none;}}
+</style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+
+<div id="mainContent">
+<h1>NovaRealmHub</h1>
+<button class="btn" onclick="openServers()">Find a Server</button>
+<a class="btn" href="https://discord.gg/BABu7SAvnZ" target="_blank">Portal Discord</a>
+</div>
+
+<div id="serverPanel">
+<div class="panelTopBtns">
+<button id="addPostBtn" title="Add Server" onclick="openPostModal()">+</button>
+<div id="ownerBadge">OWNER</div>
+</div>
+<button class="panelClose" title="Close" onclick="closeServers()">✕</button>
+<div id="serverList"></div>
+<div id="filterPanel">
+<div class="filterTitle">Filter Genres</div>
+<div class="filterBox active" onclick="filterGenre('All',this)">All</div>
+<div class="filterBox" onclick="filterGenre('Skygen',this)">Skygen</div>
+<div class="filterBox" onclick="filterGenre('SMP',this)">SMP</div>
+<div class="filterBox" onclick="filterGenre('Kit PvP',this)">Kit PvP</div>
+<div class="filterBox" onclick="filterGenre('Factions',this)">Factions</div>
+<div class="filterBox" onclick="filterGenre('Prison',this)">Prison</div>
+<div class="filterBox" onclick="filterGenre('Anarchy',this)">Anarchy</div>
+<div class="filterBox" onclick="filterGenre('Creative',this)">Creative</div>
+<div class="filterBox" onclick="filterGenre('Minigames',this)">Minigames</div>
+</div>
+</div>
+
+<div id="postModal">
+<input id="postTitle" placeholder="Server Title (required)">
+<textarea id="postDesc" placeholder="Short description"></textarea>
+<input id="postRealm" placeholder="Realm Code">
+<input id="postDiscord" placeholder="Discord Code">
+<select id="postGenre">
+<option>Skygen</option><option>SMP</option><option>Kit PvP</option><option>Factions</option>
+<option>Prison</option><option>Anarchy</option><option>Creative</option><option>Minigames</option>
+</select>
+<div style="display:flex; gap:8px; justify-content:flex-end;">
+<button onclick="closePostModal()" class="btn" style="background:#444;border:2px solid #666;padding:6px 10px;width:auto;">Cancel</button>
+<button onclick="addPost()" class="btn" style="width:auto;padding:8px 12px;">Add Server</button>
+</div>
+</div>
+
+<script>
+/* STARFIELD */
+const canvas=document.getElementById('starCanvas');const ctx=canvas.getContext('2d');
+let w=canvas.width=innerWidth,h=canvas.height=innerHeight;
+const stars=[];for(let i=0;i<140;i++){const d=Math.random()*2+0.6;stars.push({x:Math.random()*w,y:Math.random()*h,s:d,d,ox:0,oy:0});}
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX-w/2;my=e.clientY-h/2;});
+function drawStars(){ctx.clearRect(0,0,w,h);stars.forEach(s=>{s.ox+=(((mx/w)*18*s.d)-s.ox)*0.06;s.oy+=(((my/h)*18*s.d)-s.oy)*0.06;ctx.fillStyle='#9b3fff';ctx.fillRect(Math.round(s.x+s.ox),Math.round(s.y+s.oy),Math.max(1,Math.round(s.s)),Math.max(1,Math.round(s.s)));});requestAnimationFrame(drawStars);}
+drawStars();
+addEventListener('resize',()=>{w=canvas.width=innerWidth;h=canvas.height=innerHeight;});
+
+/* OWNER PASSWORD BUILT-IN */
+const adminPassword = 'Kkt528754';
+let ownerLogged=false;
+
+/* CENSORING LIST */
+const bannedWords = [
+'fuck','shit','bitch','bastard','asshole','damn','cunt','dick','pussy','cock','sex','porn','nude','nudes','nsfw','xxx','adult','hentai','pornography','xvideos','erotic'
+];
+
+function censorText(str){
+if(!str) return str;
+const words=bannedWords.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+const re=new RegExp('\\b('+words.join('|')+')\\b','ig');
+return str.replace(re, match => '*'.repeat(match.length));
+}
+
+/* SERVER PANEL */
+const serverPanel=document.getElementById('serverPanel');
+const serverList=document.getElementById('serverList');
+
+function openServers(){serverPanel.classList.add('active');document.body.style.overflow='hidden';}
+function closeServers(){serverPanel.classList.remove('active');document.body.style.overflow='auto';}
+function toggleInfo(btn){const info=btn.nextElementSibling;info.style.display=info.style.display==='block'?'none':'block';}
+function copyText(raw){navigator.clipboard.writeText(censorText(String(raw)));}
+
+function ownerLoginPrompt(){ownerLogged=true;document.getElementById('ownerBadge').style.display='block';document.querySelectorAll('.deleteBtn').forEach(b=>b.style.display='block');}
+
+/* DELETE CARD */
+function deleteCard(cardEl){if(!ownerLogged){alert('Owner must be logged in to delete posts.');return;}if(confirm('Delete this server post?')) cardEl.remove();}
+
+/* POST MODAL */
+function openPostModal(){openServers();document.getElementById('postModal').classList.add('active');}
+function closePostModal(){document.getElementById('postModal').classList.remove('active');}
+function addPost(){
+const titleRaw=document.getElementById('postTitle').value.trim();
+if(!titleRaw){alert('Title required');return;}
+const descRaw=document.getElementById('postDesc').value.trim();
+const realmRaw=document.getElementById('postRealm').value.trim();
+const discordRaw=document.getElementById('postDiscord').value.trim();
+const genreRaw=document.getElementById('postGenre').value.trim()||'Skygen';
+
+const title=censorText(titleRaw);
+const desc=censorText(descRaw);
+const realm=censorText(realmRaw);
+const discord=censorText(discordRaw);
+const genre=censorText(genreRaw);
+
+const card=document.createElement('div');
+card.className='serverCard';card.dataset.genre=genreRaw;card.dataset.timestamp=Date.now();
+
+const delBtn=document.createElement('button');delBtn.className='deleteBtn';delBtn.innerText='🗑 Delete';delBtn.onclick=()=>deleteCard(card);
+if(ownerLogged) delBtn.style.display='block';
+card.appendChild(delBtn);
+
+card.innerHTML+=`
+<div class="serverTitle">${title}</div>
+<div class="serverDesc">${desc}</div>
+<div class="serverGenre">Genre: ${genre}</div>
+<button class="infoBtn" onclick="toggleInfo(this)">🔗 Server Info</button>
+<div class="serverInfo">
+<div class="infoRow">Realm Code: ${realm} <button class="copyBtn" onclick="copyText('${realmRaw}')">Copy</button></div>
+<div class="infoRow">Discord Code: ${discord} <button class="copyBtn" onclick="copyText('${discordRaw}')">Copy</button></div>
+<div class="infoRow">Description: ${desc} <button class="copyBtn" onclick="copyText('${descRaw}')">Copy</button></div>
+<div class="infoRow">Posted: <span class="postedTime">Just now</span></div>
+<div class="infoRow">Genre: ${genre} <button class="copyBtn" onclick="copyText('${genreRaw}')">Copy</button></div>
+</div>
+`;
+serverList.prepend(card);
+
+document.getElementById('postTitle').value='';
+document.getElementById('postDesc').value='';
+document.getElementById('postRealm').value='';
+document.getElementById('postDiscord').value='';
+document.getElementById('postGenre').value='Skygen';
+closePostModal();
+}
+
+/* FILTERING */
+function filterGenre(genre,el){document.querySelectorAll('.filterBox').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+document.querySelectorAll('.serverCard').forEach(card=>{card.style.display=(genre==='All'||card.dataset.genre===genre)?'block':'none';});}
+
+/* POSTED TIMER */
+setInterval(()=>{
+document.querySelectorAll('.serverCard').forEach(card=>{
+const ts=parseInt(card.dataset.timestamp||0,10);if(!ts)return;
+const diff=Date.now()-ts;
+let s='';if(diff<60000)s='Just now';else if(diff<3600000)s=Math.floor(diff/60000)+'m ago';else if(diff<86400000)s=Math.floor(diff/3600000)+'h ago';else s=Math.floor(diff/86400000)+'d ago';
+const el=card.querySelector('.postedTime');if(el)el.innerText=s;
+});
+},7000);
+
+/* ESC key close */
+document.addEventListener('keydown',e=>{
+if(e.key==='Escape'){
+if(document.getElementById('postModal').classList.contains('active')) closePostModal();
+else closeServers();
+}
+});
+
+/* INITIAL SAMPLE CARD */
+(function(){
+const sample={t:'Test Title',d:'Test description',r:'Test',disc:'Test',g:'Skygen'};
+const card=document.createElement('div');card.className='serverCard';card.dataset.genre=sample.g;card.dataset.timestamp=Date.now()-120000;
+const delBtn=document.createElement('button');delBtn.className='deleteBtn';delBtn.innerText='🗑 Delete';delBtn.onclick=()=>deleteCard(card);
+card.appendChild(delBtn);
+card.innerHTML+=`
+<div class="serverTitle">${censorText(sample.t)}</div>
+<div class="serverDesc">${censorText(sample.d)}</div>
+<div class="serverGenre">Genre: ${censorText(sample.g)}</div>
+<button class="infoBtn" onclick="toggleInfo(this)">🔗 Server Info</button>
+<div class="serverInfo">
+<div class="infoRow">Realm Code: ${censorText(sample.r)} <button class="copyBtn" onclick="copyText('${sample.r}')">Copy</button></div>
+<div class="infoRow">Discord Code: ${censorText(sample.disc)} <button class="copyBtn" onclick="copyText('${sample.disc}')">Copy</button></div>
+<div class="infoRow">Description: ${censorText(sample.d)} <button class="copyBtn" onclick="copyText('${sample.d}')">Copy</button></div>
+<div class="infoRow">Posted: <span class="postedTime">Just now</span></div>
+<div class="infoRow">Genre: ${censorText(sample.g)} <button class="copyBtn" onclick="copyText('${sample.g}')">Copy</button></div>
+</div>
+`;
+serverList.appendChild(card);
+})();
+</script>
+</body>
+</html>
